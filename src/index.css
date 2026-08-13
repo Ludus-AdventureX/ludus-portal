@@ -1,0 +1,311 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/* Fonts — free stand-ins for Palantir's Alliance:                     */
+/* Hanken Grotesk (display + body, Helvetica-class neo-grotesque,      */
+/* user-selected from a 3-candidate preview) + IBM Plex Mono.          */
+/* ------------------------------------------------------------------ */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/HankenGrotesk-Variable.ttf") format("truetype-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/SpaceGrotesk-Variable.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tokens — values are the Ludus GUI truth (identical to ludus-gui)    */
+/* ------------------------------------------------------------------ */
+:root {
+  --ludus-bg: #ffffff;
+  --ludus-surface: #f6f6f6;
+  --ludus-border: #e6e6e6;
+  --ludus-ink: #1a1a1a;
+  --ludus-ink-2: #6e6e6e;
+  --ludus-ink-3: #a6a6a6;
+  --ludus-accent: #1db954;
+  --ludus-accent-ink: #0e7a37;
+  --ludus-warn: #b3541e;
+  --ludus-danger: #b3261e;
+
+  /* dark band hairline */
+  --ludus-border-dark: rgba(255, 255, 255, 0.18);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Anchor targets clear the sticky nav bar (81px) + breathing room */
+section[id] {
+  scroll-margin-top: 96px;
+}
+
+body {
+  font-family: "Hanken Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.39;
+  color: var(--ludus-ink);
+  background: var(--ludus-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--ludus-ink);
+  color: #fff;
+}
+
+.font-title {
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+}
+.font-mono-ludus {
+  font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+}
+.font-space-grotesk {
+  font-family: "Space Grotesk", "Hanken Grotesk", system-ui, sans-serif;
+}
+
+/* Display type: size does the work, never bold (Palantir rule) */
+.display {
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+/* Eyebrow / earmark — Palantir-tight tracking */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ludus-ink-3);
+}
+
+/* Giant outline numerals (Palantir engineering texture) */
+.outline-numeral {
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ludus-ink-3);
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                           */
+/* ------------------------------------------------------------------ */
+
+/* GUI status pulse */
+@keyframes ludus-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.animate-ludus-pulse {
+  animation: ludus-pulse 1.4s ease-in-out infinite;
+}
+
+/* GUI entrance — fadeInUp (reference fadeInUp: 20px rise) */
+@keyframes ludus-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reveal-on-scroll: applied via .reveal → .is-revealed */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.reveal.is-revealed {
+  animation: ludus-in 0.4s var(--ease-out) both;
+}
+
+/* Flowing dashed edges — slow enough to notice only on inspection */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -96;
+  }
+}
+.flow-edge {
+  stroke-dasharray: 5 7;
+  animation: dash-flow 7s linear infinite;
+}
+.flow-edge--slow {
+  animation-duration: 9s;
+}
+
+/* Line draw-in on first view */
+.draw-edge {
+  transition: stroke-dashoffset 1s var(--ease-out);
+}
+
+/* The dark signoff band is the system's still point: no ambient motion */
+.still .flow-edge,
+.still .animate-ludus-pulse {
+  animation: none;
+}
+
+/* LaunchPad menu entrance */
+@keyframes menu-fade {
+  from {
+    opacity: 0;
+  }
+}
+.menu-fade {
+  animation: menu-fade 0.28s ease-out both;
+}
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.menu-item {
+  animation: menu-item-in 0.45s var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-fade,
+  .menu-item {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* System diagram staged entrance (once, ≤1.2s total)                  */
+/* ------------------------------------------------------------------ */
+.sys-stage .sys-edge,
+.sys-stage .sys-node {
+  opacity: 0;
+}
+.sys-stage .sys-node {
+  transform: translateY(6px);
+}
+.sys-stage.on .sys-edge {
+  opacity: 1;
+  transition: opacity 0.5s var(--ease-out);
+}
+.sys-stage.on .sys-node {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.45s var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sys-stage .sys-edge,
+  .sys-stage .sys-node {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Challenge pulse: the council fires fast arrows back up at the ledger —
+   each arrow appears, streaks upward and vanishes (periodic) */
+@keyframes challenge-flight {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  6% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-80px);
+  }
+  26% {
+    opacity: 0;
+    transform: translateY(-88px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-88px);
+  }
+}
+.challenge-arrow {
+  animation: challenge-flight 2.4s linear infinite;
+}
+
+/* Challenge label — blinks in sync with each fired challenge arrow */
+@keyframes challenge-flash {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.challenge-flash {
+  animation: challenge-flash 2.4s linear infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion: the whole system freezes to its final state         */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .flow-edge,
+  .animate-ludus-pulse,
+  .reveal {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .challenge-arrow {
+    animation: none !important;
+    opacity: 0;
+  }
+  .challenge-flash {
+    animation: none !important;
+    opacity: 0;
+  }
+}
