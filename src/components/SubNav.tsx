@@ -4,7 +4,7 @@ const LINKS = [
   { label: "Gray Architecture", href: "/ontology/index.html" },
   { label: "Narrative", href: "#" },
   { label: "Solutions", href: "#" },
-  { label: "Pricing", href: "#" },
+  { label: "Pricing", href: "#pricing" },
   { label: "Contact", href: "#" },
 ] as const;
 

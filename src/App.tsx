@@ -11,6 +11,7 @@ import { Challenge } from "./components/Challenge";
 import { Simulation } from "./components/Simulation";
 import { Signoff } from "./components/Signoff";
 import { Record } from "./components/Record";
+import { Pricing } from "./components/Pricing";
 import { Closing } from "./components/Closing";
 import { TickNav } from "./components/TickNav";
 
@@ -36,6 +37,7 @@ export default function App() {
         <Simulation />
         <Signoff />
         <Record />
+        <Pricing />
       </main>
       <Closing />
     </>

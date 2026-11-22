@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LaunchPad } from "./LaunchPad";
-import { GITHUB_URL } from "../data/case";
+import { ACCOUNT_URL, GITHUB_URL } from "../data/case";
 
 const CONTROL = "transition-all duration-250 ease-in-out";
 
@@ -31,14 +31,12 @@ export function Nav() {
         <div className="relative z-[2] bg-[#1e2124] text-white" role="region" aria-label="Announcement">
           <div className="mx-auto flex max-w-[1440px] items-center px-5 md:px-[30px]">
             <div className="flex-grow py-[15px] text-[16px] leading-[1.43]">
-              Ludus Desktop is in active development.{" "}
+              Ludus Desktop is in private beta.{" "}
               <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
+                href="#pricing"
                 className="underline underline-offset-[3px] transition-colors duration-250 hover:text-[#999999]"
               >
-                View the repository
+                See plans
               </a>
             </div>
             <button
@@ -100,9 +98,7 @@ export function Nav() {
         <div className="relative h-0">
           <div className="absolute right-[30px] top-[30px] flex h-10 items-center justify-end text-[#1e2124]">
             <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
+              href={ACCOUNT_URL}
               className={`group mr-[30px] inline-flex h-10 min-w-[calc((100vw-30px*2-30px*11)/12*2+30px)] items-center justify-center border border-current bg-white px-[10px] text-[16px] leading-[1.43] ${CONTROL} hover:border-transparent hover:bg-[#333333] hover:text-white`}
             >
               <span
@@ -178,9 +174,7 @@ export function Nav() {
           </button>
         </div>
         <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noreferrer"
+          href={ACCOUNT_URL}
           className={`inline-flex h-10 min-w-[170px] items-center justify-center gap-[6px] border border-current bg-white px-[10px] text-[16px] leading-[1.43] text-[#1e2124] ${CONTROL} hover:border-transparent hover:bg-[#333333] hover:text-white`}
         >
           <span aria-hidden className="mr-[5px]">

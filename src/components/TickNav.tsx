@@ -14,6 +14,7 @@ const TICKS = [
   { id: "simulation", num: "05", label: "Simulation" },
   { id: "signoff", num: "06", label: "Signoff" },
   { id: "record", num: "07", label: "Record" },
+  { id: "pricing", num: "08", label: "Access" },
 ] as const;
 
 export function TickNav() {

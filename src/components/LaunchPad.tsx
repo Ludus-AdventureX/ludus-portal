@@ -12,7 +12,7 @@ const GROUPS: { earmark: string; items: [string, string][] }[] = [
       ["Gray Architecture", "/ontology/index.html"],
       ["Narrative", "#"],
       ["Solutions", "#"],
-      ["Pricing", "#"],
+      ["Pricing", "#pricing"],
       ["Contact", "#"],
     ],
   },

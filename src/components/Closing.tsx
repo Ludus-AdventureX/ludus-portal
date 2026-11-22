@@ -1,7 +1,7 @@
 import { CtaLink } from "./ui/CtaLink";
 import { Reveal } from "./ui/Reveal";
 import { Typewriter } from "./ui/Typewriter";
-import { GITHUB_URL } from "../data/case";
+import { ACCOUNT_URL, AUP_URL, GITHUB_URL, PRIVACY_URL, TERMS_URL, USAGE_STATS_URL } from "../data/case";
 
 const FOOTER_GROUPS: [string, [string, string][]][] = [
   [
@@ -21,13 +21,16 @@ const FOOTER_GROUPS: [string, [string, string][]][] = [
       ["Issues", `${GITHUB_URL}/issues`],
       ["Contribute", GITHUB_URL],
       ["License", `${GITHUB_URL}/blob/main/LICENSE`],
+      ["Contact", "mailto:support@ludus.com.cn"],
     ],
   ],
   [
-    "Origin",
+    "Legal",
     [
-      ["AdventureX26", GITHUB_URL],
-      ["Contact", GITHUB_URL],
+      ["Terms", TERMS_URL],
+      ["Privacy", PRIVACY_URL],
+      ["Acceptable use", AUP_URL],
+      ["Usage statistics", USAGE_STATS_URL],
     ],
   ],
 ];
@@ -95,7 +98,7 @@ export function Closing() {
 
             <Reveal delay={200}>
               <div className="mt-12 flex justify-center">
-                <CtaLink label="Enter Ludus" href={GITHUB_URL} />
+                <CtaLink label="Enter Ludus" href={ACCOUNT_URL} />
               </div>
             </Reveal>
           </div>
@@ -130,9 +133,19 @@ export function Closing() {
               </div>
             ))}
           </div>
-          <div className="flex flex-col gap-2 border-t border-[var(--ludus-border)] py-6 text-[13px] text-[var(--ludus-ink-3)] md:flex-row md:items-center md:justify-between">
-            <span>© 2026 Ludus Contributors. Source available under PolyForm Noncommercial 1.0.</span>
-            <span className="font-mono-ludus text-[11px]">BUILT AT ADVENTUREX26</span>
+          <div className="flex flex-col gap-3 border-t border-[var(--ludus-border)] py-6 text-[13px] text-[var(--ludus-ink-3)] md:flex-row md:items-center md:justify-between">
+            <span>© 2026 Ludus · Terms and policies apply to the hosted account service.</span>
+            <span className="flex items-center gap-4">
+              <a
+                href="https://beian.miit.gov.cn"
+                target="_blank"
+                rel="noreferrer"
+                className="transition-colors duration-250 hover:text-[var(--ludus-ink)]"
+              >
+                粤ICP备2026174966号
+              </a>
+              <span className="font-mono-ludus text-[11px]">BUILT AT ADVENTUREX26</span>
+            </span>
           </div>
         </div>
       </footer>

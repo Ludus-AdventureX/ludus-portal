@@ -6,6 +6,13 @@
 
 export const GITHUB_URL = "https://github.com/Ludus-AdventureX/Ludus";
 
+/** Account service (registration, seats, plans). */
+export const ACCOUNT_URL = "https://auth.getludus.cloud/account/";
+export const TERMS_URL = "https://auth.getludus.cloud/account/terms";
+export const PRIVACY_URL = "https://auth.getludus.cloud/account/privacy";
+export const AUP_URL = "https://auth.getludus.cloud/account/aup";
+export const USAGE_STATS_URL = "https://auth.getludus.cloud/account/usage-stats";
+
 export const caseMeta = {
   id: "D-01",
   title: "Enterprise Pivot",
