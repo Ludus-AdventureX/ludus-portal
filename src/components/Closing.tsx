@@ -1,7 +1,7 @@
 import { CtaLink } from "./ui/CtaLink";
 import { Reveal } from "./ui/Reveal";
 import { Typewriter } from "./ui/Typewriter";
-import { ACCOUNT_URL, AUP_URL, GITHUB_URL, PRIVACY_URL, TERMS_URL, USAGE_STATS_URL } from "../data/case";
+import { ACCOUNT_URL, AUP_URL, DPA_URL, GITHUB_URL, PRIVACY_URL, TERMS_URL, USAGE_STATS_URL } from "../data/case";
 
 const FOOTER_GROUPS: [string, [string, string][]][] = [
   [
@@ -30,6 +30,7 @@ const FOOTER_GROUPS: [string, [string, string][]][] = [
       ["Terms", TERMS_URL],
       ["Privacy", PRIVACY_URL],
       ["Acceptable use", AUP_URL],
+      ["Data processing (DPA)", DPA_URL],
       ["Usage statistics", USAGE_STATS_URL],
     ],
   ],
