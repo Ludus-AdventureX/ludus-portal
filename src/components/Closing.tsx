@@ -135,7 +135,9 @@ export function Closing() {
             ))}
           </div>
           <div className="flex flex-col gap-3 border-t border-[var(--ludus-border)] py-6 text-[13px] text-[var(--ludus-ink-3)] md:flex-row md:items-center md:justify-between">
-            <span>© 2026 Ludus · Terms and policies apply to the hosted account service.</span>
+            <span>
+              © 2026 珠海解蔽科技有限公司 · Terms and policies apply to the hosted account service.
+            </span>
             <span className="flex items-center gap-4">
               <a
                 href="https://beian.miit.gov.cn"
