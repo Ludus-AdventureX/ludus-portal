@@ -1,45 +1,49 @@
-import { Nav } from "./components/Nav";
-import { SubNav } from "./components/SubNav";
-import { Hero } from "./components/Hero";
-import { Ontology } from "./components/Ontology";
-import { DecisionOperations } from "./components/DecisionOperations";
-import { HowItWorks } from "./components/HowItWorks";
-import { DecisionContext } from "./components/DecisionContext";
-import { AgentTeam } from "./components/AgentTeam";
-import { Lineage } from "./components/Lineage";
-import { Challenge } from "./components/Challenge";
-import { Simulation } from "./components/Simulation";
-import { Signoff } from "./components/Signoff";
-import { Record } from "./components/Record";
-import { Pricing } from "./components/Pricing";
-import { Closing } from "./components/Closing";
-import { TickNav } from "./components/TickNav";
+import { Header, Hero } from "./components/Hero";
+import {
+  CaseStudy,
+  Teams,
+  Pricing,
+  Practice,
+  Footer,
+  Document,
+} from "./components/Workspace";
+import { useCase } from "./useCase";
+import "./portal.css";
+import "./craft.css";
+import "./hardware.css";
+import "./study.css";
+import "./gray.css";
+import { Hardware } from "./components/Hardware";
+import { Desktop, Samples } from "./components/Showcase";
 
 export default function App() {
+  const state = useCase();
   return (
-    <>
-      <Nav />
-      <TickNav />
+    <div id="top">
+      <Header state={state} />
       <main id="main">
-        {/* wrapper = the nav's own height, so its sticky top-0 never
-            engages — identical to the reference foundryNav mechanism */}
-        <div>
-          <SubNav />
-        </div>
-        <Hero />
-        <Ontology />
-        <DecisionOperations />
-        <HowItWorks />
-        <DecisionContext />
-        <AgentTeam />
-        <Lineage />
-        <Challenge />
-        <Simulation />
-        <Signoff />
-        <Record />
-        <Pricing />
+        <Hero state={state} />
+        <Hardware state={state} />
+        <Desktop state={state} />
+        <Samples state={state} />
+        <Teams state={state} />
+        <section className="wrap secondary" aria-label="D-01">
+          <details id="othercase">
+            <summary>
+              <span>
+                D-01 &nbsp; / &nbsp;{" "}
+                {state.t("另一个模拟案例", "Separate simulation")}
+              </span>
+              {state.t("试试销售周期推演", "Explore the sales cycle")}
+            </summary>
+            <CaseStudy state={state} />
+          </details>
+        </section>
+        <Practice state={state} />
+        <Pricing state={state} />
       </main>
-      <Closing />
-    </>
+      <Footer state={state} />
+      {state.sheet !== null && <Document state={state} />}
+    </div>
   );
 }

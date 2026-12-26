@@ -1,377 +1,372 @@
-﻿import type { ReactNode } from "react";
-import { useReveal } from "../hooks/useReveal";
+import { useEffect, useRef, useState } from "react";
 import { FlowPath } from "./ui/FlowPath";
 import { CountUp } from "./ui/CountUp";
-import { sharedContext } from "../data/case";
-import clsx from "clsx";
+import { type CaseState, type Translate } from "../useCase";
+import { Trace } from "./Trace";
+import { research } from "./Hardware";
 
-/* ------------------------------------------------------------------ */
-/* Coordinate plan (viewBox 1200 × 1340)                               */
-/* brief(600,70) · methodology(600,190) · agents(240/600/960,320)      */
-/* dossier(600,450) · council(600,570) · tier6(300/600/900,690)        */
-/* stress(400,830) · synthesis(800,830) · validation(600,960)          */
-/* judgment(600,1080) · ends badge(600,1190) · signoff(600,1270)       */
-/* ------------------------------------------------------------------ */
-
-const W = 1200;
-const H = 1340;
-
-const pos = {
-  brief: { x: 600, y: 70 },
-  methodology: { x: 600, y: 190 },
-  research: { x: 240, y: 320 },
-  analysis: { x: 600, y: 320 },
-  finance: { x: 960, y: 320 },
-  dossier: { x: 600, y: 450 },
-  council: { x: 600, y: 678 },
-  skeptic: { x: 300, y: 690 },
-  operator: { x: 600, y: 690 },
-  growth: { x: 900, y: 690 },
-  stress: { x: 400, y: 830 },
-  synthesis: { x: 800, y: 830 },
-  validation: { x: 600, y: 960 },
-  judgment: { x: 600, y: 1080 },
-  ends: { x: 600, y: 1190 },
-  signoff: { x: 600, y: 1270 },
+// Keep the original eleven tiers. Wires occupy only the space between rows,
+// so neither the case title nor the agent groups need a fixed canvas.
+const branches = {
+  method: [125, 375, 625, 875].map(
+    (x) => "M500 -2C500 29 " + x + " 30 " + x + " 70",
+  ),
+  ledger: [125, 375, 625, 875].map(
+    (x, i) =>
+      "M" +
+      x +
+      " -2C" +
+      x +
+      " 38 " +
+      (410 + i * 60) +
+      " 34 " +
+      (410 + i * 60) +
+      " 70",
+  ),
+  split: ["M500 -2C500 28 325 21 325 70", "M500 -2C500 28 675 21 675 70"],
+  merge: ["M325 -2C325 36 500 27 500 70", "M675 -2C675 36 500 27 500 70"],
+  direct: ["M500 -2V70"],
 };
 
-const edges = {
-  briefToMethodology: "M600,129 L600,176",
-  methodologyToResearch: "M520,206 C500,240 240,250 240,306",
-  methodologyToAnalysis: "M600,215 L600,306",
-  methodologyToFinance: "M680,206 C700,240 960,250 960,306",
-  researchToDossier: "M240,345 C240,370 430,380 500,401",
-  analysisToDossier: "M600,345 L600,401",
-  financeToDossier: "M960,345 C960,370 770,380 700,401",
-  dossierToCouncil: "M600,511 L600,603",
-  challengeRing: "M310,690 L890,690",
-  councilToStress: "M560,764 C540,772 400,780 400,816",
-  councilToSynthesis: "M640,764 C660,772 800,780 800,816",
-  stressToValidation: "M400,855 C400,890 520,900 560,946",
-  synthesisToValidation: "M800,855 C800,890 680,900 640,946",
-  validationToJudgment: "M600,985 L600,1045",
-  judgmentToEnds: "M600,1126 L600,1184",
-  endsToSignoff: "M600,1207 L600,1257",
-};
-
-/** HTML overlay anchor: viewBox coords → percentage position. */
-function Node({
-  at,
-  delay,
-  width,
-  children,
-  className,
+function Wire({
+  kind = "direct",
+  still = false,
 }: {
-  at: { x: number; y: number };
-  delay: number;
-  width: number;
-  children: ReactNode;
-  className?: string;
+  kind?: keyof typeof branches;
+  still?: boolean;
 }) {
   return (
-    <div
-      className={clsx("sys-node absolute -translate-x-1/2 -translate-y-1/2", className)}
-      style={{
-        left: `${(at.x / W) * 100}%`,
-        top: `${(at.y / H) * 100}%`,
-        width,
-        transitionDelay: `${delay}ms`,
-      }}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1000 68"
+      preserveAspectRatio="none"
+      className={"wire " + kind}
     >
-      {children}
-    </div>
+      {branches[kind].map((d, i) => (
+        <FlowPath
+          key={d}
+          d={d}
+          slow={i === 1}
+          dot={!still}
+          staticEdge={still}
+          dotDuration={kind === "direct" ? 2.7 : 4.6 + i * 0.37}
+          dotBegin={i * 0.1}
+        />
+      ))}
+    </svg>
   );
 }
 
-/** Name-only module — a single framed row (name + mono code). */
-function SimpleModule({
-  name,
-  code,
-  warn = false,
+const icons = [
+  "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Z",
+  "M3 19V12h4v7zM10 19V5h4v14zM17 19V9h4v10z",
+  "M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z",
+  "M2 18l7-7 4 4 8-10m-7 0h7v7",
+  "M12 3 2 21h20L12 3ZM12 9v5M12 17v1",
+  "M2 7h5m4 0h11M2 17h11m4 0h5M7 5h4v4H7zM13 15h4v4h-4z",
+  "M3 6h18M3 12h12M3 18h8M15 18l2 2 5-6",
+];
+function Agent({
+  i,
+  open,
+  t,
 }: {
-  name: string;
-  code?: string;
-  warn?: boolean;
+  i: number;
+  open: (id: number) => void;
+  t: Translate;
 }) {
+  const role = research(t)[i];
   return (
-    <div className="flex items-baseline justify-between gap-3 border border-[var(--ludus-border)] bg-white px-3.5 py-2.5">
-      <span
-        className={clsx(
-          "text-[14px] font-bold tracking-[0.14em]",
-          warn ? "text-[var(--ludus-warn)]" : "",
-        )}
+    <button
+      className="agent"
+      aria-label={role[0] + " · " + role[1]}
+      onClick={() => open(i)}
+      aria-haspopup="dialog"
+    >
+      <svg
+        className="glyph"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.42"
+        aria-hidden="true"
       >
-        {name}
+        <path d={icons[i]} strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <span>{role[0]}</span>
+      <span className="asktip" aria-hidden="true">
+        {role[1]}
       </span>
-      {code && (
-        <span className="font-space-grotesk text-[11px] text-[var(--ludus-ink-3)]">{code}</span>
-      )}
-    </div>
+      <small>{i < 4 ? "ABCD"[i] : "0" + (i - 3)}</small>
+    </button>
   );
 }
 
-export function AgentSystem() {
-  const { ref, revealed } = useReveal<HTMLDivElement>(0.25);
+export function AgentSystem({ state }: { state: CaseState }) {
+  const { t, setSheet, setProof } = state;
+  const [step, setStep] = useState(-1);
+  const touring = step >= 0;
+  const read = () => {
+    setStep(-1);
+    setSheet("memo");
+  };
+  const inspect = (i: number) => {
+    setStep(-1);
+    setSheet(i);
+  };
+  const chooseProof = (i: number) => {
+    setProof(i);
+    setStep(-1);
+  };
+  const root = useRef<HTMLDivElement>(null);
+  const primed = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [reduce, setReduce] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    const changed = () => setReduce(query.matches);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  }, []);
+  const stopped = paused || reduce;
+  useEffect(() => {
+    const wires = root.current?.querySelectorAll<SVGSVGElement>("svg.wire");
+    if (!wires?.length) return;
+    if (stopped) {
+      wires.forEach((svg) => svg.pauseAnimations());
+      return;
+    }
+    // Use positive SVG times for the initial phase. This keeps particles
+    // moving on the first cycle and preserves the phase across pause/resume.
+    const start = window.setTimeout(
+      () => {
+        wires.forEach((svg, index) => {
+          svg.unpauseAnimations();
+          if (!primed.current) {
+            const phases = [5.9, 10.8, 12.7, 6.75, 11.25, 12.3, 7.2];
+            svg.setCurrentTime(phases[index] ?? 0);
+          }
+        });
+        primed.current = true;
+      },
+      primed.current ? 0 : 200,
+    );
+    return () => window.clearTimeout(start);
+  }, [stopped]);
 
+  const action = paused
+    ? t("继续动效", "Resume motion")
+    : t("暂停动效", "Pause motion");
   return (
-    <div className="overflow-x-auto">
+    <figure id="system">
       <div
-        ref={ref}
-        role="img"
-        aria-label="Ludus agent system: a decision brief frames the methodology, research, analysis and finance agents converge on a decision dossier, the deliberation council fields skeptic, operator and growth agents who challenge each other, stress testing and synthesis resolve into validation, and the current judgment stops at automation's end before human signoff."
-        className={clsx(
-          "sys-stage relative mx-auto min-w-[900px] max-w-[1280px]",
-          revealed && "on",
-        )}
-        style={{ aspectRatio: `${W} / ${H}` }}
+        className={"engine" + (stopped ? " frozen" : "")}
+        data-step={step}
+        ref={root}
       >
-        {/* edges */}
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="absolute inset-0 h-full w-full text-[var(--ludus-ink-3)]"
-          preserveAspectRatio="xMidYMid meet"
-          aria-hidden
-        >
-          <g className="sys-edge" style={{ transitionDelay: "0ms" }}>
-            <FlowPath d={edges.briefToMethodology} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "60ms" }}>
-            <FlowPath d={edges.methodologyToResearch} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "90ms" }}>
-            <FlowPath d={edges.methodologyToAnalysis} dot dotDuration={8} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "120ms" }}>
-            <FlowPath d={edges.methodologyToFinance} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "180ms" }}>
-            <FlowPath d={edges.researchToDossier} dot dotDuration={10} dotBegin={2.5} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "210ms" }}>
-            <FlowPath d={edges.analysisToDossier} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "240ms" }}>
-            <FlowPath d={edges.financeToDossier} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "300ms" }}>
-            <FlowPath d={edges.dossierToCouncil} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "460ms" }}>
-            <FlowPath d={edges.challengeRing} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "520ms" }}>
-            <FlowPath d={edges.councilToStress} dot dotDuration={9} dotBegin={1.2} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "580ms" }}>
-            <FlowPath d={edges.councilToSynthesis} dot dotDuration={9} dotBegin={4} />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "680ms" }}>
-            <FlowPath d={edges.stressToValidation} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "710ms" }}>
-            <FlowPath d={edges.synthesisToValidation} slow />
-          </g>
-          <g className="sys-edge" style={{ transitionDelay: "760ms" }}>
-            <FlowPath d={edges.validationToJudgment} />
-          </g>
-          {/* the terminal edges never flow — automation ends here */}
-          <g
-            className="sys-edge text-[var(--ludus-warn)]"
-            style={{ transitionDelay: "820ms" }}
+        <div className="spine" id="ontology">
+          <strong>Ludus Agent Team</strong>
+          <span>↑</span>
+          <a
+            href="https://getludus.cloud/ontology/index.html"
+            target="_blank"
+            rel="noopener"
           >
-            <FlowPath d={edges.judgmentToEnds} staticEdge />
-          </g>
-          <g
-            className="sys-edge text-[var(--ludus-warn)]"
-            style={{ transitionDelay: "860ms" }}
-          >
-            <FlowPath d={edges.endsToSignoff} staticEdge />
-          </g>
-        </svg>
-
-        {/* T1 — decision brief (root object) */}
-        <Node at={pos.brief} delay={0} width={380}>
-          <div className="border border-[var(--ludus-border)] bg-white px-6 py-4 text-center">
-            <div className="eyebrow">Decision Brief</div>
-            <div className="font-title mt-2 text-[24px] font-medium leading-snug">
-              Should we move upmarket?
-            </div>
-            <div className="mt-2 font-space-grotesk text-[11px] text-[var(--ludus-ink-3)]">
-              D-01 · ENTERPRISE PIVOT
+            Powered by Gray Architecture
+          </a>
+        </div>
+        <div className="stage">
+          <div className="paneltop">
+            <span className="serial">
+              01 <i>/</i> {t("硬件出海 · 脱敏", "Market entry")}
+            </span>{" "}
+            <div className="flowtools">
+              <button
+                className="trace"
+                aria-expanded={touring}
+                onClick={() => setStep(touring ? -1 : 0)}
+              >
+                {touring
+                  ? t("退出导览", "Exit tour")
+                  : t("看判断如何改变", "Trace the decision")}
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={
+                      touring ? "M5 5l10 10M15 5 5 15" : "M3 10h14m-6-6 6 6-6 6"
+                    }
+                  />
+                </svg>
+              </button>
+              {!reduce && (
+                <button
+                  className="pause"
+                  onClick={() => setPaused((x) => !x)}
+                  title={action}
+                  aria-label={action}
+                >
+                  <svg
+                    viewBox="0 0 18 18"
+                    width="17"
+                    height="17"
+                    aria-hidden="true"
+                    fill="currentColor"
+                  >
+                    <path
+                      d={
+                        paused ? "M5 3l10 6-10 6Z" : "M4 3h3v12H4zm7 0h3v12h-3z"
+                      }
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
-        </Node>
-
-        {/* T2 — methodology */}
-        <Node at={pos.methodology} delay={80} width={260}>
-          <SimpleModule name="METHODOLOGY" code="STAGE 01" />
-        </Node>
-
-        {/* T3 — investigation agents */}
-        <Node at={pos.research} delay={160} width={250}>
-          <SimpleModule name="RESEARCH" code="AGENT 01" />
-        </Node>
-        <Node at={pos.analysis} delay={200} width={250}>
-          <SimpleModule name="ANALYSIS" code="AGENT 02" />
-        </Node>
-        <Node at={pos.finance} delay={240} width={250}>
-          <SimpleModule name="FINANCE" code="AGENT 03" />
-        </Node>
-
-        {/* T4 — decision dossier (ledger of evidence) */}
-        <Node at={pos.dossier} delay={360} width={380}>
-          <div className="border border-[var(--ludus-border)] bg-white">
-            <div className="flex items-baseline justify-between gap-3 border-b border-[var(--ludus-border)] px-3.5 py-2.5">
-              <span className="text-[14px] font-bold tracking-[0.14em]">
-                DECISION DOSSIER
+          <div
+            className="pipeline"
+            onClickCapture={(e) => {
+              if ((e.target as Element).closest("a")) setStep(-1);
+            }}
+          >
+            <a id="context" className="question plate" href="#example">
+              <span className="micro">{t("决策问题", "Decision brief")}</span>
+              <span>
+                {t("第一笔收入，能验证什么？", "What does a first sale prove?")}
               </span>
-              <span className="font-space-grotesk text-[11px] text-[var(--ludus-ink-3)]">
-                LEDGER
-              </span>
+            </a>
+            <Wire />
+            <div className="module method">
+              {t("分项分析", "Research")}
+              <small>01</small>
             </div>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-1.5 px-3.5 py-3">
-              {sharedContext.map((s) => (
-                <div
-                  key={s.label}
-                  className="flex items-baseline justify-between font-space-grotesk text-[12px]"
-                >
-                  <span className="text-[var(--ludus-ink-3)]">{s.label.toUpperCase()}</span>
-                  <CountUp
-                    end={s.value}
-                    started={revealed}
-                    duration={1000}
-                    className="text-[16px] text-[var(--ludus-ink)]"
-                  />
-                </div>
+            <Wire kind="method" />
+            <div className="trio four" id="agents">
+              {[0, 1, 2, 3].map((i) => (
+                <Agent key={i} i={i} open={inspect} t={t} />
               ))}
             </div>
-          </div>
-        </Node>
-
-        {/* T5 — deliberation council: one container holding the challenge triad */}
-        <Node at={pos.council} delay={460} width={900}>
-          <div className="border border-[var(--ludus-border)]">
-            <div className="flex items-baseline justify-between gap-3 border-b border-[var(--ludus-border)] px-3.5 py-2.5">
-              <span className="text-[14px] font-bold tracking-[0.14em]">
-                DELIBERATION COUNCIL
+            <Wire kind="ledger" />
+            <a
+              id="lineage"
+              className="plate dossier"
+              href="#evidence"
+              onClick={() => chooseProof(0)}
+            >
+              <div className="bar">
+                {t("决策档案", "Decision dossier")}
+                <small>{t("阶段", "Stage")} 02 ↗</small>
+              </div>
+              <div className="numbers">
+                {[
+                  [t("分析方向", "Workstreams"), 4],
+                  [t("审议轮次", "Debates"), 2],
+                  [t("审计材料", "Sources"), 5],
+                  [t("终检项目", "Checks"), 25],
+                ].map(([label, v], i) => (
+                  <div key={i}>
+                    <span>{label}</span>
+                    <span>
+                      {typeof v === "number" ? (
+                        <CountUp end={v} started duration={900} />
+                      ) : (
+                        v
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </a>
+            <div className="rebuttal">
+              <Wire />
+              <span aria-hidden="true" className="challenge-arrow">
+                ▴
               </span>
-              <span className="font-space-grotesk text-[11px] text-[var(--ludus-ink-3)]">
-                STAGE 03
+              <small className="challenge-flash">
+                {step === 1
+                  ? t("交叉核对", "Cross-check")
+                  : step === 2
+                    ? t("谁在付款？", "Who pays?")
+                    : t("质疑", "Challenge")}
+              </small>
+            </div>
+            <div className="council" id="challenge">
+              <div className="bar">
+                {t("交叉审议", "Deliberation council")}
+                <small>{t("阶段", "Stage")} 03</small>
+              </div>
+              <div className="trio">
+                {[4, 5, 6].map((i) => (
+                  <Agent key={i} i={i} open={inspect} t={t} />
+                ))}
+              </div>
+            </div>
+            <Wire kind="split" />
+            <div className="pair">
+              <a
+                className="module"
+                href="#evidence"
+                onClick={() => chooseProof(0)}
+              >
+                {t("服务收费", "Service fees")}
+                <small>04</small>
+              </a>
+              <a
+                className="module"
+                href="#evidence"
+                onClick={() => chooseProof(2)}
+              >
+                {t("硬件回款", "Payments")}
+                <small>04</small>
+              </a>
+            </div>
+            <Wire kind="merge" />
+            <div className="module method">
+              {t("证据审计", "Evidence audit")}
+              <small>05</small>
+            </div>
+            <Wire />
+            <button
+              id="record"
+              onClick={read}
+              className="question plate result"
+            >
+              <span className="micro">{t("复核结论", "Finding")}</span>
+              <span>
+                {t("增投依据不足，成交未知", "Investment case unproven")}
               </span>
-            </div>
-            <div className="h-[128px]" />
+            </button>
+            <Wire still />
+            <div className="end">{t("自动化到此结束", "Automation ends")}</div>
+            <Wire still />
+            <button id="signoff" className="human" onClick={read}>
+              {t("由负责人复核", "Human review")} ↗
+            </button>
           </div>
-        </Node>
-
-        {/* T6 — challenge triad */}
-        <Node at={pos.skeptic} delay={560} width={250}>
-          <SimpleModule name="SKEPTIC" code="AGENT 04" />
-        </Node>
-        <Node at={pos.operator} delay={600} width={250}>
-          <SimpleModule name="OPERATOR" code="AGENT 05" />
-        </Node>
-        <Node at={pos.growth} delay={640} width={250}>
-          <SimpleModule name="GROWTH" code="AGENT 06" />
-        </Node>
-        {/* challenge ring labels */}
-        <Node at={{ x: 450, y: 690 }} delay={680} width={40} className="pointer-events-none">
-          <div
-            aria-hidden
-            className="text-center font-space-grotesk text-[11px] leading-none text-[var(--ludus-ink-3)]"
-          >
-            ↕
-          </div>
-        </Node>
-        <Node at={{ x: 600, y: 660 }} delay={680} width={120} className="pointer-events-none">
-          <div
-            aria-hidden
-            className="text-center font-space-grotesk text-[10px] tracking-[0.08em] text-[var(--ludus-ink-3)]"
-          >
-            CHALLENGE
-          </div>
-        </Node>
-        <Node at={{ x: 750, y: 690 }} delay={680} width={40} className="pointer-events-none">
-          <div
-            aria-hidden
-            className="text-center font-space-grotesk text-[11px] leading-none text-[var(--ludus-ink-3)]"
-          >
-            ↕
-          </div>
-        </Node>
-
-        {/* T7 — stress test + synthesis */}
-        <Node at={pos.stress} delay={740} width={250}>
-          <SimpleModule name="STRESS TEST" code="STAGE 04" />
-        </Node>
-        <Node at={pos.synthesis} delay={780} width={250}>
-          <SimpleModule name="SYNTHESIS" code="STAGE 04" />
-        </Node>
-
-        {/* T8 — validation */}
-        <Node at={pos.validation} delay={840} width={240}>
-          <SimpleModule name="VALIDATION" code="STAGE 05" />
-        </Node>
-
-        {/* T9 — current judgment (system output, ink-weighted frame) */}
-        <Node at={pos.judgment} delay={900} width={320}>
-          <div className="border border-[var(--ludus-ink)] bg-white px-6 py-3.5 text-center">
-            <div className="flex items-baseline justify-center gap-3">
-              <span className="eyebrow">Current Judgment</span>
-              <span className="font-space-grotesk text-[10px] text-[var(--ludus-ink-3)]">
-                NOT A DECISION
-              </span>
-            </div>
-            <div className="font-title mt-1 text-[26px] font-medium">Pilot Enterprise</div>
-          </div>
-        </Node>
-
-        {/* T10 — automation ends (static terminal badge) */}
-        <Node at={pos.ends} delay={960} width={240}>
-          <div className="flex justify-center">
-            <span className="rounded-[2px] border border-[var(--ludus-warn)] bg-white px-2.5 py-1 font-space-grotesk text-[10px] font-bold tracking-[0.12em] text-[var(--ludus-warn)]">
-              ╳ AUTOMATION ENDS
-            </span>
-          </div>
-        </Node>
-
-        {/* T11 — human signoff (the still terminal, unframed amber) */}
-        <Node at={pos.signoff} delay={1020} width={240}>
-          <div className="text-center">
-            <div className="eyebrow !text-[var(--ludus-warn)]">Human Signoff</div>
-            <div className="mt-1.5 flex items-center justify-center gap-1.5 text-[13px] font-bold text-[var(--ludus-warn)]">
-              Required
-            </div>
-          </div>
-        </Node>
-
-        {/* challenge pulse — the council fires fast arrows back up at the
-            ledger; each arrow appears, streaks upward and vanishes */}
-        <div
-          aria-hidden
-          className="sys-edge pointer-events-none absolute left-1/2 -translate-x-1/2"
-          style={{ top: `${(603 / H) * 100}%`, transitionDelay: "760ms" }}
-        >
-          <span className="challenge-arrow block text-center font-space-grotesk text-[13px] font-bold leading-none text-[var(--ludus-warn)]">
-            ▲
-          </span>
         </div>
-
-        {/* challenge flash — blinks between the ledger and the council
-            each time the council fires */}
-        <Node
-          at={{ x: 625, y: 557 }}
-          delay={800}
-          width={140}
-          className="pointer-events-none"
-        >
-          <div
-            aria-hidden
-            className="challenge-flash text-left font-space-grotesk text-[11px] font-bold tracking-[0.08em] text-[var(--ludus-warn)]"
-          >
-            Challenge
-          </div>
-        </Node>
       </div>
-    </div>
+      {touring && <Trace at={step} go={setStep} t={t} finish={read} />}
+      <figcaption>
+        <span>
+          {t(
+            "图示概括本次 Gray 脱敏复盘。点开角色，查看它追问的问题。",
+            "This diagram maps the anonymized Gray review. Select a role to explore its question.",
+          )}
+        </span>
+        <a href="#example">
+          {t("查看项目复盘", "Explore the case")}{" "}
+          <span aria-hidden="true">↓</span>
+        </a>
+      </figcaption>
+    </figure>
   );
 }

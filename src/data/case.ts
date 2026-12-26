@@ -164,7 +164,7 @@ export const decisionDraft = {
   status: "Human action required",
   verdict: "Pilot Enterprise",
   conditions: [
-    "Sales cycle ≤ 120 days",
+    "Sales cycle < 117 days",
     "CAC payback ≤ 14 months",
     "SMB revenue decline ≤ 20%",
   ],

@@ -1,0 +1,8 @@
+# Preserve published bytes, including the original font license.
+public/showcase/** -text whitespace=cr-at-eol
+public/showcase/*.pdf binary
+public/showcase/*.xlsx binary
+public/showcase/*.webp binary
+public/showcase/*.png binary
+public/fonts/NOTICE.txt -text whitespace=cr-at-eol,-blank-at-eol
+public/showcase/Gray-reader.html -text whitespace=cr-at-eol,-blank-at-eol

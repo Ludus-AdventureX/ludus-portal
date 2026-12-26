@@ -1,66 +1,122 @@
+import { useEffect, useState } from "react";
 import { AgentSystem } from "./AgentSystem";
-import { CtaLink } from "./ui/CtaLink";
-import { Reveal } from "./ui/Reveal";
 import { Typewriter } from "./ui/Typewriter";
-import { GITHUB_URL } from "../data/case";
+import { ACCOUNT_URL } from "../data/case";
+import type { CaseState } from "../useCase";
 
-/**
- * Palantir heroGrid anatomy: giant light H1 occupies columns 1–8,
- * a large positioning statement sits at columns 9–12 with a small
- * top offset — extreme scale contrast, never vertically centered.
- */
-export function Hero() {
+export function Brand() {
+  const mark = window.__offlineShowcase?.["ludus.png"] || "/showcase/ludus.png";
   return (
-    <section id="top" aria-label="Ludus — decision intelligence system">
-      <div className="mx-auto max-w-[1440px] px-5 md:px-[30px]">
-        {/* asymmetric editorial headline grid */}
-        <div className="grid grid-cols-12 items-start gap-x-[30px] pb-[clamp(48px,5vw,96px)] pt-[60px] md:pt-20 lg:pt-[100px]">
-          <div className="col-span-12 lg:col-span-8">
-            <h1 className="font-title text-[34px] leading-[1.15] tracking-[-0.02em] text-[#1e2124] md:text-[50px] lg:text-[100px]">
-              <Typewriter text="Ludus Desktop" />
-            </h1>
-          </div>
-          <Reveal
-            className="col-span-12 mt-8 lg:col-span-4 lg:mt-0 lg:pt-[clamp(6px,1vw,20px)]"
-            delay={90}
-          >
-            <p className="text-[26px] leading-[1.12] tracking-[-0.02em] text-[#1e2124] md:text-[34px]">
-              The Agent-Powered Decision System for the Modern Enterprise.
-            </p>
-          </Reveal>
-        </div>
+    <a href="#top" className="wordmark">
+      <img src={mark} width="650" height="650" alt="Ludus" />
+    </a>
+  );
+}
 
-        {/* the system, framed as a live window — caption spine on the left */}
-        <Reveal delay={160}>
-          <div className="border-2 border-[var(--ludus-ink)]">
-            <div className="flex">
-              {/* vertical chrome strip — top-down: Ludus Agent Team → ↑ → Powered by Gray Architecture */}
-              <div className="flex shrink-0 flex-col items-center gap-5 border-r border-[var(--ludus-border)] bg-white px-2.5 py-4 text-[13px] font-bold">
-                <span className="[writing-mode:vertical-rl]">Ludus Agent Team</span>
-                <span aria-hidden className="text-[14px]">↑</span>
-                <a
-                  href="#ontology"
-                  className="[writing-mode:vertical-rl] text-[var(--ludus-ink-2)] transition-colors duration-250 hover:text-[var(--ludus-ink)]"
-                >
-                  Powered by Gray Architecture
-                </a>
-              </div>
-              {/* canvas */}
-              <div className="min-w-0 flex-1 bg-[var(--ludus-surface)] px-4 py-6 md:px-8 md:py-10">
-                <AgentSystem />
-              </div>
-            </div>
-          </div>
-        </Reveal>
+export function Arrow({ up = false }: { up?: boolean }) {
+  return (
+    <svg
+      className={up ? "ico up" : "ico"}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 12H21M13 4l8 8-8 8"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        fill="none"
+      />
+    </svg>
+  );
+}
 
-        {/* CTA text-links follow the media (Palantir order) */}
-        <Reveal delay={220}>
-          <div className="mb-16 mt-10 flex flex-wrap justify-end gap-x-14 gap-y-6 md:mb-24">
-            <CtaLink label="Get Started" href={GITHUB_URL} />
-            <CtaLink label="View on GitHub" href={GITHUB_URL} />
-          </div>
-        </Reveal>
+export function Header({ state }: { state: CaseState }) {
+  const { t, zh, setZh } = state;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        document.getElementById("burger")?.focus();
+      }
+    }
+    function outside(e: MouseEvent) {
+      if (!(e.target as HTMLElement).closest("#burger")) setOpen(false);
+    }
+    document.addEventListener("keydown", escape);
+    document.addEventListener("click", outside);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("click", outside);
+    };
+  }, [open]);
+  return (
+    <header className="wrap">
+      <Brand />
+      <nav id="nav" className={open ? "open" : ""}>
+        <a href="#example">{t("案例复盘", "Case study")}</a>
+        <a href="#desktop">{t("分析过程", "Analysis")}</a>
+        <a href="#samples">{t("交付成果", "Deliverables")}</a>
+        <a href="#teams">{t("团队", "Teams")}</a>
+        <a href="#pricing">{t("定价", "Pricing")}</a>
+        <a
+          href="https://getludus.cloud/ontology/index.html"
+          target="_blank"
+          rel="noopener"
+        >
+          {t("Gray 架构", "Gray Architecture")} <Arrow up />
+        </a>
+      </nav>
+      <div className="tools">
+        <button id="lang" onClick={() => setZh(!zh)}>
+          {t("EN", "中文")}
+        </button>
+        <a className="cta" target="_blank" rel="noopener" href={ACCOUNT_URL}>
+          {t("开始使用", "Get started")} <Arrow up />
+        </a>
+        <button
+          id="burger"
+          aria-controls="nav"
+          aria-label={t("菜单", "Menu")}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <i />
+          <i />
+        </button>
       </div>
+    </header>
+  );
+}
+
+export function Hero({ state }: { state: CaseState }) {
+  const { t } = state;
+  return (
+    <section className="wrap primary" aria-labelledby="head">
+      <div className="intro">
+        <div className="identity">
+          <h1 id="head" aria-label="Ludus Desktop">
+            <span aria-hidden="true">
+              <Typewriter text="Ludus Desktop" />
+            </span>
+          </h1>
+          <div className="descriptor">
+            {t(
+              "为独立顾问和小型团队打造的 AI 战略分析与咨询工作台",
+              "An AI workspace for independent consultants and small teams",
+            )}
+          </div>
+        </div>
+        <div className="heroaction">
+          <p>
+            {t("让每一个重要判断，", "Every recommendation")}
+            <br />
+            {t("都经得起追问。", "should stand up to scrutiny.")}
+          </p>
+        </div>
+      </div>
+      <AgentSystem state={state} />
     </section>
   );
 }

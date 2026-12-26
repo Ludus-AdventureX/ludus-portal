@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
+@source "../public/showcase";
 
 /* ------------------------------------------------------------------ */
 /* Fonts — free stand-ins for Palantir's Alliance:                     */

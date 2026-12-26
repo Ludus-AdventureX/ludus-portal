@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
-const CHAR_DELAY = 36;
+const CHAR_DELAY = 24;
 
 /**
  * Typewriter heading: characters pop in sequentially (~22ms apart) once
